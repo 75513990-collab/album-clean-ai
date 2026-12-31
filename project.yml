@@ -1,0 +1,33 @@
+name: AlbumCleanAI
+options:
+  bundleIdPrefix: com.local
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_LANGUAGE: zh-Hans
+    SWIFT_VERSION: "5.9"
+targets:
+  AlbumCleanAI:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_NAME: AlbumCleanAI
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.albumcleanai
+        INFOPLIST_KEY_CFBundleDisplayName: 相册智清
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "用于在手机本地离线分析照片和视频质量、筛选相似与模糊废片及搜索动漫壁纸，所有数据绝不上传网络。"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        ENABLE_BITCODE: NO
