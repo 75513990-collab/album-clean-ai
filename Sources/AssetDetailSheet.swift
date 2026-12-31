@@ -1,6 +1,7 @@
 import SwiftUI
 import Photos
 import AVKit
+import AVFoundation
 
 struct AssetThumbnailView: View {
     let assetId: String

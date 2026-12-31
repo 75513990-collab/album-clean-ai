@@ -1,6 +1,7 @@
 import Foundation
 import Photos
 import UIKit
+import AVFoundation
 
 final class PhotoLibraryService {
     static let shared = PhotoLibraryService()
@@ -99,14 +100,11 @@ final class PhotoLibraryService {
             imageManager.requestImage(for: asset, targetSize: targetSize, contentMode: .aspectFill, options: options) { image, info in
                 if resumed { return }
                 let isDegraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
-                if !isDegraded || image != nil {
-                    if !isDegraded {
-                        resumed = true
-                        continuation.resume(returning: image)
-                    }
-                } else {
+                let cancelled = (info?[PHImageCancelledKey] as? Bool) ?? false
+                let hasError = info?[PHImageErrorKey] != nil
+                if !isDegraded || cancelled || hasError {
                     resumed = true
-                    continuation.resume(returning: nil)
+                    continuation.resume(returning: image)
                 }
             }
         }

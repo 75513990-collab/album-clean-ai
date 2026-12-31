@@ -138,14 +138,12 @@ struct SimilarGroupCard: View {
                                             .padding(.vertical, 2)
                                             .background(.black.opacity(0.6), in: Capsule())
                                         Spacer()
-                                        if let item {
-                                            Button {
-                                                onInspect(item)
-                                            } label: {
-                                                Image(systemName: "magnifyingglass.circle.fill")
-                                                    .foregroundStyle(.white)
-                                                    .shadow(radius: 2)
-                                            }
+                                        Button {
+                                            onInspect(item)
+                                        } label: {
+                                            Image(systemName: "magnifyingglass.circle.fill")
+                                                .foregroundStyle(.white)
+                                                .shadow(radius: 2)
                                         }
                                     }
                                     .padding(6)

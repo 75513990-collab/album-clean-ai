@@ -143,11 +143,12 @@ final class ScanStore: ObservableObject {
                 let ts = phAsset.creationDate?.timeIntervalSince1970 ?? 0
 
                 if let cgImage = await PhotoLibraryService.shared.requestScanCGImage(for: phAsset) {
+                    let fullOCR = self.runFullOCR
                     let result = await Task.detached(priority: .utility) {
                         await VisionAnalyzer.analyze(
                             cgImage: cgImage,
                             isScreenshot: isScreenshot,
-                            runFullOCR: self.runFullOCR
+                            runFullOCR: fullOCR
                         )
                     }.value
 
