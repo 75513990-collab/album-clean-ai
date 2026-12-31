@@ -1,0 +1,116 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-ipa:
+    runs-on: xcode-27
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate AppIcon PNG (1024x1024)
+        run: |
+          cat << 'EOF' > /tmp/gen_icon.swift
+          import AppKit
+          import CoreGraphics
+
+          let size = 1024
+          let cs = CGColorSpaceCreateDeviceRGB()
+          let ctx = CGContext(
+              data: nil, width: size, height: size,
+              bitsPerComponent: 8, bytesPerRow: 0, space: cs,
+              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+          )!
+
+          let grad = CGGradient(
+              colorsSpace: cs,
+              colors: [
+                  CGColor(red: 0.16, green: 0.31, blue: 0.94, alpha: 1.0),
+                  CGColor(red: 0.49, green: 0.24, blue: 0.92, alpha: 1.0)
+              ] as CFArray,
+              locations: [0.0, 1.0]
+          )!
+          ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: 0), end: CGPoint(x: size, y: size), options: [])
+
+          let card = CGRect(x: 210, y: 210, width: 604, height: 604)
+          let cardPath = CGPath(roundedRect: card, cornerWidth: 120, cornerHeight: 120, transform: nil)
+          ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.96))
+          ctx.addPath(cardPath)
+          ctx.fillPath()
+
+          // Mountain / photo frame inside
+          ctx.setFillColor(CGColor(red: 0.22, green: 0.42, blue: 0.95, alpha: 0.85))
+          ctx.beginPath()
+          ctx.move(to: CGPoint(x: 270, y: 310))
+          ctx.addLine(to: CGPoint(x: 450, y: 540))
+          ctx.addLine(to: CGPoint(x: 560, y: 420))
+          ctx.addLine(to: CGPoint(x: 650, y: 520))
+          ctx.addLine(to: CGPoint(x: 754, y: 310))
+          ctx.closePath()
+          ctx.fillPath()
+
+          // Sparkle star top-right
+          ctx.setFillColor(CGColor(red: 0.98, green: 0.65, blue: 0.15, alpha: 1.0))
+          let cx: CGFloat = 670
+          let cy: CGFloat = 650
+          let r1: CGFloat = 78
+          let r2: CGFloat = 24
+          ctx.beginPath()
+          ctx.move(to: CGPoint(x: cx, y: cy + r1))
+          ctx.addLine(to: CGPoint(x: cx + r2, y: cy + r2))
+          ctx.addLine(to: CGPoint(x: cx + r1, y: cy))
+          ctx.addLine(to: CGPoint(x: cx + r2, y: cy - r2))
+          ctx.addLine(to: CGPoint(x: cx, y: cy - r1))
+          ctx.addLine(to: CGPoint(x: cx - r2, y: cy - r2))
+          ctx.addLine(to: CGPoint(x: cx - r1, y: cy))
+          ctx.addLine(to: CGPoint(x: cx - r2, y: cy + r2))
+          ctx.closePath()
+          ctx.fillPath()
+
+          let cgImg = ctx.makeImage()!
+          let rep = NSBitmapImageRep(cgImage: cgImg)
+          let png = rep.representation(using: .png, properties: [:])!
+          let outPath = "Sources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
+          try png.write(to: URL(fileURLWithPath: outPath))
+          print("Generated icon:", outPath, png.count, "bytes")
+          EOF
+          swift /tmp/gen_icon.swift
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release .app
+        run: |
+          xcodebuild \
+            -project AlbumCleanAI.xcodeproj \
+            -scheme AlbumCleanAI \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          rm -rf Payload AlbumCleanAI.ipa
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/AlbumCleanAI.app Payload/
+          zip -qry AlbumCleanAI.ipa Payload
+          ls -lh AlbumCleanAI.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlbumCleanAI-unsigned-ipa
+          path: AlbumCleanAI.ipa
+          retention-days: 30
